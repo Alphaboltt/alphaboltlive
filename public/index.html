@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alphabolt Live — Football Streaming</title>
+<meta name="description" content="Alphabolt Live: football fixtures, live match rooms and a streaming-first interface.">
+<link rel="stylesheet" href="/styles.css">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="#/">Alphabolt <span>Live</span></a>
+    <nav class="nav" id="nav" aria-label="Main navigation">
+      <a href="#/" data-nav="home">Home</a>
+      <a href="#/live" data-nav="live">Live</a>
+      <a href="#/upcoming" data-nav="upcoming">Upcoming</a>
+      <a href="#/completed" data-nav="completed">Completed</a>
+      <a href="#/watchlist" data-nav="watchlist">Watchlist <span class="watch-count" id="watchCount">0</span></a>
+      <a href="#/admin" data-nav="admin">Admin</a>
+    </nav>
+    <div class="search"><input id="search" type="search" placeholder="Search teams or leagues" aria-label="Search teams or leagues"></div>
+  </div>
+</header>
+<main class="wrap" id="app" aria-live="polite"></main>
+<noscript><p style="padding:20px">Alphabolt Live needs JavaScript to load fixtures and match rooms.</p></noscript>
+<script src="/app.js"></script>
+</body>
+</html>
