@@ -105,7 +105,8 @@ function ppvToFixtures(data) {
       out.push({
         id: 'ppv-' + s.id, name: s.name, league: s.tag || cat.category || 'Football',
         startsAt: s.starts_at, endsAt: s.ends_at || s.starts_at + 7200,
-        poster: s.poster || '', alwaysLive: s.always_live === 1,
+        poster: s.poster || '', colors: Array.isArray(s.colors) ? s.colors.slice(0, 2) : [],
+        alwaysLive: s.always_live === 1,
         category: cat.category || '', ppvUri: s.uri_name || '', rocky: null,
       });
     }
@@ -167,6 +168,14 @@ async function loadData() {
 }
 
 /* ---------- rendering: home ---------- */
+/* Poster with a branded gradient fallback: if the provider image fails to
+   load, the initials stay visible instead of a black box. */
+function posterHtml(f, h) {
+  const height = h || 140;
+  const initials = f.name.split(/[\s\-–—]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || 'AL';
+  const c1 = (f.colors && f.colors[0]) || '#7C3AED', c2 = (f.colors && f.colors[1]) || '#1d1d30';
+  return `<div class="poster" style="height:${height}px;background:linear-gradient(135deg,${esc(c1)},${esc(c2)})"><span class="poster-initials">${esc(initials)}</span>${f.poster ? `<img src="${esc(f.poster)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div>`;
+}
 function fixtureCard(f) {
   const watched = isWatched(f.id);
   const rockyNote = f.rocky
@@ -174,7 +183,7 @@ function fixtureCard(f) {
     : '';
   return `<article class="card">
     <a href="#/match/${encodeURIComponent(f.id)}" style="display:block">
-      ${f.poster ? `<img src="${esc(f.poster)}" alt="" loading="lazy">` : '<div style="height:140px;background:#1d1d30"></div>'}
+      ${posterHtml(f, 140)}
       <div class="card-body">
         <div>${statusBadge(f)} ${rockyNote}</div>
         <h3>${esc(f.name)}</h3>
@@ -199,7 +208,7 @@ function renderHome(filter) {
   const leagues = ['All', ...new Set(state.fixtures.map((f) => f.league))].sort();
   const hero = live[0] || up[0];
   const heroHtml = hero ? `<section class="hero">
-      <div class="hero-media">${hero.poster ? `<img src="${esc(hero.poster)}" alt="">` : ''}</div>
+      <div class="hero-media">${posterHtml(hero, 220)}</div>
       <div class="hero-body">
         <div class="kick">${esc(hero.league)} · Kickoff (WAT) ${fmtTime(hero.startsAt)}</div>
         <h1>${esc(hero.name)}</h1>
@@ -308,6 +317,10 @@ function createPlayer(container, src, opts = {}) {
         }
       });
       hls.loadSource(src); hls.attachMedia(video);
+    } else if (opts.kind === 'hls' && !window.Hls && !video.canPlayType('application/vnd.apple.mpegurl')) {
+      // No HLS engine (bundled hls.js missing and no native HLS): say so plainly
+      // instead of leaving the player idle on a stream this browser cannot play.
+      setError('Playback unavailable', 'The HLS player could not be loaded, so this stream cannot play in this browser.', true);
     } else {
       video.src = src;
       video.load();
@@ -379,6 +392,7 @@ function createPlayer(container, src, opts = {}) {
 /* ---------- match room ---------- */
 function clockText(f) {
   const now = Date.now() / 1000;
+  if (f.alwaysLive || !f.startsAt) return '24/7 channel — live (calculated)';
   if (statusOf(f) === 'live') {
     const el = Math.max(0, Math.floor(now - f.startsAt));
     return Math.floor(el / 60) + ':' + String(el % 60).padStart(2, '0') + ' elapsed (calculated)';
